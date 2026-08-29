@@ -21,36 +21,54 @@ namespace TFModFortRiseGameModePlaytag
       );
     }
 
+    /// <summary>
+    /// Le mode TEST, et LUI SEUL.
+    ///
+    /// <b>C'est ici que le taux d'apparition se faisait ecraser.</b> Ce postfix tourne
+    /// sur le CONSTRUCTEUR du TreasureSpawner, donc APRES le crochet de tour de
+    /// <see cref="TreasureRates"/>, qui s'execute dedans. Il ecrivait un taux de 1 en
+    /// dur - la frequence des FLECHES, la plus haute du jeu - des qu'un tirage tombait
+    /// juste. Le reglage de rarete etait donc calcule correctement, puis jete : on avait
+    /// beau demander 0,001, l'objet tombait comme des fleches.
+    ///
+    /// Le crochet de tour est desormais seul a decider, sauf en mode TEST ou l'on veut
+    /// justement forcer la main. Meme correction que dans les mods trou noir, gravite,
+    /// rotation et fleche-bombe, qui l'avaient deja recue.
+    /// </summary>
     public static void TreasureSpawner_ctor_Postfix(TreasureSpawner __instance)
     {
-      Logger.Info("TreasureSpawner_ctor_Postfix");
-      var PlayTag = PlayTagPickup.PlayTagMeta.Pickups;
-      Logger.Info($"PlayTag != null {PlayTagPickup.PlayTagMeta.Name} {(int)PlayTag}");
+      try
+      {
+        if (TFModFortRiseGameModePlaytagModule.Settings.periodicity != "Test")
+        {
+          return;
+        }
 
-      if (!TFModFortRiseGameModePlaytagModule.activated()
-          || __instance.Session.MatchSettings.Mode == PlayTagGameMode.PlayTagMode.Modes)
-      {
-        __instance.TreasureRates[(int)PlayTag] = 0f;
-        return;
-      }
+        Pickups pickup = PlayTagPickup.PlayTagMeta.Pickups;
 
-      Random rnd = new Random();
-      int draw;
-      if (TFModFortRiseGameModePlaytagModule.Settings.periodicity == "Test")
-      {
-        draw = 1;
-      }
-      else
-      {
-        draw = rnd.Next(0, TFModFortRiseGameModePlaytagModule.Settings.treasureRate);
-      }
-      Logger.Info($"draw = {draw}");
+        // Meme en mode TEST, l'activation decide : sans quoi on ne pourrait plus
+        // essayer une partie SANS la bombe.
+        bool on = TFModFortRiseGameModePlaytagModule.activated()
+            && __instance.Session.MatchSettings.Mode != PlayTagGameMode.PlayTagMode.Modes;
 
-      if (draw == 1)
+        float rate = on ? TestRate : 0f;
+        __instance.TreasureRates[(int)pickup] = rate;
+
+        Logger.Info($"[Test] bombe forcee a {rate}");
+      }
+      catch (Exception e)
       {
-        __instance.TreasureRates[(int)PlayTag] = 1f;
+        Logger.Error("MyTreasureSpawner.TreasureSpawner_ctor_Postfix: " + e);
       }
     }
+
+    /// <summary>
+    /// Le taux du mode TEST : tres haut, pour que l'objet tombe a tous les coups.
+    ///
+    /// C'est le but du mode - verifier l'objet, pas l'equilibrer - et il ne sert qu'a
+    /// cela.
+    /// </summary>
+    private const float TestRate = 100f;
 
     //public static void ctor_patch(On.TowerFall.TreasureSpawner.orig_ctor_Session_Int32Array_float_bool orig, TowerFall.TreasureSpawner self, Session session, int[] mask, float arrowChance, bool arrowShuffle)
     //{
