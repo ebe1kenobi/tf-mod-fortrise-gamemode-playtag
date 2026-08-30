@@ -51,6 +51,18 @@ namespace TFModFortRiseGameModePlaytag
       {
         Name = "PlayTagPickup",
         PickupType = typeof(PlayTagPickup),
+
+        // OBLIGATOIRE, et son absence ne se voit nulle part : PickupConfiguration vaut
+        // UN par defaut, soit le taux des fleches ordinaires, le plus haut du jeu. Or le
+        // poids final que le tirage utilise vaut masque x Chance, et notre masque se
+        // compte en MILLIEMES (voir Rarity). Sans cette ligne le reglage de rarete etait
+        // multiplie par mille, et l'objet noyait le tirage au point d'en chasser ceux des
+        // mods voisins, correctement declares eux.
+        //
+        // Trouve par la sonde du mod Probe, qui rappelle ce Chance a cote de chaque nom :
+        // une case a x1 dans sa ligne est un pickup mal declare.
+        Chance = Rarity.Unit,
+
         CreatePickup = args => new PlayTagPickup(args.Position, args.TargetPosition)
       });
     }
