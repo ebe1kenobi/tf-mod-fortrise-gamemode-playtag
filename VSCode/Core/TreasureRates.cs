@@ -116,7 +116,17 @@ namespace TFModFortRiseGameModePlaytag
         return 0;
       }
 
-      if (!TFModFortRiseGameModePlaytagModule.Settings.playTagPickupActivated)
+      // **La VARIANTE compte autant que le reglage, et elle etait ignoree.**
+      //
+      // Cette ligne lisait directement playTagPickupActivated - c'est-a-dire "meme sans
+      // cocher la variante" - donc la seule des deux portes qui soit faite pour rester
+      // fermee. Cocher la case dans l'ecran des variantes ne servait a rien : le taux
+      // restait a zero, l'objet ne tombait sur aucune manche, et le reglage de rarete
+      // paraissait casse alors qu'il n'etait simplement jamais atteint.
+      //
+      // Les sept autres mods a pickup passent tous par leur activated(), qui reunit les
+      // deux portes. Celui-ci ne le faisait pas, et c'etait le seul.
+      if (!TFModFortRiseGameModePlaytagModule.activated())
       {
         return 0;
       }
